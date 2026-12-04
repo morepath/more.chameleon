@@ -1,15 +1,19 @@
 import os
-from more.chameleon.main import is_morepath_template_auto_reload
+
 from webtest import TestApp as Client
+
+from more.chameleon.main import is_morepath_template_auto_reload
+
 from .fixtures import (
-    template,
-    template_macro,
     override_template,
     override_template_loader,
+    template,
+    template_macro,
+    template_settings,
 )
 
 
-def test_is_morepath_template_auto_reload():
+def test_is_morepath_template_auto_reload() -> None:
     os.environ["MOREPATH_TEMPLATE_AUTO_RELOAD"] = ""
     assert not is_morepath_template_auto_reload()
 
@@ -35,7 +39,7 @@ def test_is_morepath_template_auto_reload():
     assert is_morepath_template_auto_reload()
 
 
-def test_template():
+def test_template() -> None:
 
     c = Client(template.App())
 
@@ -51,7 +55,7 @@ def test_template():
     )
 
 
-def test_template_macro():
+def test_template_macro() -> None:
 
     c = Client(template_macro.App())
 
@@ -72,7 +76,37 @@ def test_template_macro():
     )
 
 
-def test_override_template():
+def test_template_settings() -> None:
+    # without a ``chameleon`` settings section Chameleon uses its defaults
+    c = Client(template_settings.App())
+
+    response = c.get("/persons/world")
+    assert (
+        response.body
+        == b"""\
+<html>
+<body>
+<p active="True">Hello world!</p>
+</body>
+</html>"""
+    )
+
+    # settings from the ``chameleon`` section are passed on to Chameleon
+    c = Client(template_settings.SettingsApp())
+
+    response = c.get("/persons/world")
+    assert (
+        response.body
+        == b"""\
+<html>
+<body>
+<p active="active">Hello world!</p>
+</body>
+</html>"""
+    )
+
+
+def test_override_template() -> None:
     c = Client(override_template.App())
 
     response = c.get("/persons/world")
@@ -100,7 +134,7 @@ def test_override_template():
     )
 
 
-def test_override_template_loader():
+def test_override_template_loader() -> None:
     c = Client(override_template_loader.App())
 
     response = c.get("/persons/world")
